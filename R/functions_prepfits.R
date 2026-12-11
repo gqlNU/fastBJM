@@ -19,7 +19,7 @@ tidy_model_spec <- function(model_spec) {
     out$max_diff <- 5
     out$eQs <- c(0.005,0.995)
     out$eVs <- c(16,45)
-
+    
     return(out)
 }
 
@@ -75,6 +75,10 @@ gather_update_setting <- function(dat, model_spec) {
     out$update_association <- 
     out$update_fixed_effects <- 
     out$update_logdel <- F
+  }
+  out$update_cty_random_effects <- out$update_cty_random_effects_SD <- FALSE
+  if (model_spec$include_msm_random) {
+    out$update_cty_random_effects <- out$update_cty_random_effects_SD <- TRUE
   }
   return(out)
 }

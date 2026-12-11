@@ -257,9 +257,37 @@ mcmc_update <- function(data, inits, niters, model_spec, update_setting) {
           }
           sims.list[[pp]] <- rbind(sims.list[[pp]],c(current_pars[[pp]]))
       }
+      ############################################################
+      #   MH for country random effect SDs in the MSM RR
+      #    option 1: Eq. 4.13 on p. 146 in Rue and Held
+      #    option 2 (future): looking into the full conditionals?
+      ############################################################
+      if (update_setting$update_cty_random_effects_SD) {
+          pp <- 'sd_eta'
+          for (k in ats) {
+            propose_pars <- current_pars
+            propose_pars[[pp]][k] <- runif(1,0.01,1)  #  the lower bound cannot be 0 to guard against the problem of 
+                                                      #  the values in the first eigenvector being unequal
+                                                      #  to see that m <- array(1e-10,c(20,20));diag(m) <- 1/0.001^2;eigen(m)$vectors[,1]
+                                                      #  then IGMRF_Q will return stop('something strange in the eigenvectors')
+            propose_jpd <- log_posterior(propose_pars,final,model_spec)
+            d <- propose_jpd - current_jpd
+            if (d>=0) {
+              current_pars <- propose_pars
+              current_jpd <- propose_jpd
+            } else {
+              if (d>log(runif(1))) {
+                current_pars <- propose_pars
+                current_jpd <- propose_jpd
+              }
+            }
+          }
+          sims.list[[pp]] <- rbind(sims.list[[pp]],current_pars[[pp]])
+      }
       ##   update progress bar
       if (iter%%(niters/pb_freq)==0) setTxtProgressBar(pb, iter)
   }  ##   next iteration
+
   ##   close progress bar
   close(pb)
   ##   on screen update
