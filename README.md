@@ -323,7 +323,7 @@ The longitudinal measurements for this person are stored under the column `y` in
 42848    4054  70 -1.3820206        64
 52005    4054  72 -1.0251801        64
 ```
-
+</details>
 
 
 ## Example 3: A joint model with exchangeable random effects on each MSM transition <font color='orange'>(for illustration only)</font>
