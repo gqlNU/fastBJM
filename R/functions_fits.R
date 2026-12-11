@@ -227,6 +227,36 @@ mcmc_update <- function(data, inits, niters, model_spec, update_setting) {
           ##   calculate the joint posterior at the updated values
           current_jpd <- log_posterior(current_pars,data)
       }
+      ###########################################################
+      #  update country-level random effects in the MSM RR
+      ###########################################################
+      if (update_setting$update_cty_random_effects) {
+          data$model_spec$byperson <- F
+          propose_pars <- current_pars
+          pp <- 'eta'
+          v0 <- current_pars[[pp]]        # current eta
+          vpt <- sample_country_random_effects(current_pars,final,gmrf_settings,eval=NULL)
+          vstar <- vpt$Ax
+          uncons <- vpt$x
+          propose_pars[[pp]] <- vstar     # proposed eta
+          propose_jpd <- log_posterior(propose_pars,final)
+          #  q(vstar|v0)
+          lq_bottom <- vpt$log_den
+          #  for q(u0|ustar)
+          vct <- sample_country_random_effects(propose_pars,final,gmrf_settings,eval=list(x=uncons,Ax=v0))
+          lq_top <- vct$log_den
+          d <- propose_jpd - current_jpd + sum(lq_top - lq_bottom)
+          if (d>=0) {
+            current_pars <- propose_pars
+            current_jpd <- propose_jpd
+          } else {
+            if (d>log(runif(1))) {
+              current_pars <- propose_pars
+              current_jpd <- propose_jpd
+            }
+          }
+          sims.list[[pp]] <- rbind(sims.list[[pp]],c(current_pars[[pp]]))
+      }
       ##   update progress bar
       if (iter%%(niters/pb_freq)==0) setTxtProgressBar(pb, iter)
   }  ##   next iteration
